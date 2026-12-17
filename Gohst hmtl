@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard · Cyber Security UI</title>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ----- RESET & GLOBAL ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0e17;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            color: #e6f0ff;
+            line-height: 1.4;
+        }
+
+        /* ----- MAIN PHISHGUARD CONTAINER ----- */
+        .phishguard {
+            position: relative;
+            width: 100%;
+            max-width: 1280px;
+            background: radial-gradient(circle at 25% 20%, #14253a, #080c14 85%);
+            border-radius: 3rem;
+            padding: 2.5rem 2.5rem;
+            box-shadow: 0 30px 60px -15px #000000cc,
+                        0 0 0 1px #1e3a5f,
+                        inset 0 0 80px #002a5a22;
+            border: 1px solid #1e3a5f80;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* subtle animated glow border */
+        .phishguard::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 3rem;
+            padding: 2px;
+            background: linear-gradient(135deg, #1e6eff, #a07aff, #00d4ff);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0.45;
+            z-index: -1;
+        }
+
+        /* canvas for scanning / particle effect */
+        #guardCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 3rem;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* content wrapper */
+        .content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* ----- HEADER ----- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .brand-icon {
+            background: #0d1a2b;
+            border: 1.5px solid #3d8bff;
+            border-radius: 1.8rem;
+            width: 3.6rem;
+            height: 3.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.9rem;
+            color: #6ab0ff;
+            box-shadow: 0 0 22px #0055ff33, inset 0 0 12px #00a6ff22;
+            backdrop-filter: blur(4px);
+        }
+
+        .brand h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff, #b0d4ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 18px #1e90ff80;
+        }
+
+        .brand h1 span {
+            font-weight: 300;
+            color: #7aaaff;
+            background: none;
+            -webkit-text-fill-color: #7aaaff;
+            text-shadow: 0 0 12px #3a9eff;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.8rem;
+            font-weight: 500;
+            color: #aac2e5;
+            background: #0e1e3080;
+            backdrop-filter: blur(12px);
+            padding: 0.8rem 1.8rem;
+            border-radius: 2.5rem;
+            border: 1px solid #2f5f9f40;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: inherit;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: 0.2s;
+            position: relative;
+        }
+
+        .nav-links a i {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .nav-links a:hover {
+            color: #d0e6ff;
+            text-shadow: 0 0 8px #3f9eff;
+        }
+
+        .nav-links a.active {
+            color: white;
+            font-weight: 600;
+        }
+
+        .nav-links a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -0.7rem;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #2f8cff, #a07aff);
+            border-radius: 2px;
+            box-shadow: 0 0 10px #0088ff;
+        }
+
+        .user-area {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .alert-badge {
+            position: relative;
+            background: #12243a;
+            border-radius: 50%;
+            width: 2.6rem;
+            height: 2.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: #c6ddff;
+            border: 1px solid #2f5f9f;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .alert-badge:hover {
+            background: #1f3f6f;
+            border-color: #5f9fff;
+            color: white;
+        }
+
+        .alert-badge::after {
+            content: '!';
+            position: absolute;
+            top: -0.2rem;
+            right: -0.2rem;
+            background: #ff3b5c;
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+            width: 1.3rem;
+            height: 1.3rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 12px #ff3b5c;
+        }
+
+        .avatar {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            background: #10243e80;
+            padding: 0.4rem 1rem 0.4rem 0.7rem;
+            border-radius: 2.5rem;
+            border: 1px solid #2f5f9f;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .avatar:hover {
+            background: #1e3a60;
+        }
+
+        .avatar img {
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #3d8bff;
+        }
+
+        .avatar span {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: #d3e5ff;
+        }
+
+        /* ----- HERO SECTION ----- */
+        .hero {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .hero-text h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            line-height: 1.15;
+            background: linear-gradient(120deg, #ffffff, #aac8ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 22px #1e90ff;
+        }
+
+        .hero-text h2 i {
+            color: #6ab0ff;
+            font-size: 2.2rem;
+            margin-right: 0.5rem;
+            filter: drop-shadow(0 0 10px #3f9eff);
+        }
+
+        .hero-text p {
+            font-size: 1.05rem;
+            color: #a0b8dd;
+            margin-top: 0.7rem;
+            max-width: 520px;
+            border-left: 3px solid #2f8cff;
+            padding-left: 1.2rem;
+        }
+
+        .cta-button {
+            background: linear-gradient(145deg, #0a2647, #0f1b2f);
+            border: 1.5px solid #2f8cff;
+            padding: 0.95rem 2rem;
+            border-radius: 3rem;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #e0efff;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            cursor: pointer;
+            transition: 0.25s;
+            box-shadow: 0 0 20px #0055ff33, inset 0 0 8px #00a6ff22;
+            backdrop-filter: blur(8px);
+            letter-spacing: 0.3px;
+        }
+
+        .cta-button i {
+            font-size: 1.1rem;
+            color: #7ac8ff;
+        }
+
+        .cta-button:hover {
+            background: linear-gradient(145deg, #1a3f6f, #10233f);
+            border-color: #6ab0ff;
+            box-shadow: 0 0 35px #0088ff70, inset 0 0 15px #2f8cff;
+            transform: scale(1.02);
+        }
+
+        /* ----- STATS GRID ----- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 1.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .stat-card {
+            background: #0c1a2ecc;
+            backdrop-filter: blur(12px);
+            border-radius: 1.8rem;
+            padding: 1.6rem 1.4rem;
+            border: 1px solid #1e4a7a60;
+            box-shadow: 0 10px 25px -10px #00000080, inset 0 0 20px #003c8033;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #2f8cff, #b06eff, #2f8cff);
+            opacity: 0.7;
+        }
+
+        .stat-card:hover {
+            background: #102a44ee;
+            border-color: #3f9eff;
+            transform: translateY(-4px);
+            box-shadow: 0 18px 30px -10px #000000, 0 0 35px #1e5fbb33;
+        }
+
+        .stat-card i {
+            font-size: 2rem;
+            color: #6ab0ff;
+            margin-bottom: 0.8rem;
+            filter: drop-shadow(0 0 8px #0a6eff);
+        }
+
+        .stat-card h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #c6ddff;
+            letter-spacing: 0.3px;
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 0 18px #2f8cff;
+            line-height: 1.2;
+            margin-top: 0.3rem;
+        }
+
+        .stat-card .value small {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #a0b8dd;
+            margin-left: 0.3rem;
+        }
+
+        .stat-card p {
+            color: #8faad0;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            line-height: 1.45;
+            opacity: 0.9;
+        }
+
+        /* ----- THREAT FEED PANEL ----- */
+        .lower-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: space-between;
+            background: #08121eb0;
+            backdrop-filter: blur(8px);
+            border-radius: 2.2rem;
+            padding: 1.8rem 2rem;
+            border: 1px solid #1e4a7a80;
+            box-shadow: inset 0 0 30px #000a1a, 0 10px 25px -5px #000000;
+            margin-top: 0.5rem;
+        }
+
+        .feed-section {
+            flex: 2;
+            min-width: 260px;
+        }
+
+        .feed-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+            color: #c0d6ff;
+            margin-bottom: 1rem;
+            letter-spacing: 0.3px;
+            align-items: center;
+        }
+
+        .feed-header span:first-child i {
+            color: #4f9eff;
+            margin-right: 0.5rem;
+        }
+
+        .feed-header .live-badge {
+            font-size: 0.7rem;
+            background: #ff3b5c20;
+            color: #ff8a9f;
+            padding: 0.25rem 0.7rem;
+            border-radius: 2rem;
+            border: 1px solid #ff3b5c60;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            letter-spacing: 0.5px;
+        }
+
+        .feed-header .live-badge .pulse {
+            width: 6px;
+            height: 6px;
+            background: #ff3b5c;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff3b5c;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.3); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .threat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+
+        .threat-item {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            padding: 0.7rem 0.9rem;
+            background: #0d1e32aa;
+            border-radius: 1rem;
+            border: 1px solid #1e3a5f30;
+            transition: 0.2s;
+        }
+
+        .threat-item:hover {
+            background: #12304eaa;
+            border-color: #3f9eff60;
+        }
+
+        .threat-icon {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .threat-icon.danger {
+            background: #ff3b5c20;
+            color: #ff6b81;
+            border: 1px solid #ff3b5c60;
+        }
+
+        .threat-icon.warn {
+            background: #ffb44320;
+            color: #ffc46b;
+            border: 1px solid #ffb44360;
+        }
+
+        .threat-icon.safe {
+            background: #2fd0ff20;
+            color: #6be0ff;
+            border: 1px solid #2fd0ff60;
+        }
+
+        .threat-info {
+            flex: 1;
+        }
+
+        .threat-info strong {
+            display: block;
+            font-size: 0.9rem;
+            color: #d6e6ff;
+            font-weight: 600;
+            margin-bottom: 0.15rem;
+        }
+
+        .threat-info span {
+            font-size: 0.8rem;
+            color: #8faad0;
+        }
+
+        .threat-time {
+            font-size: 0.75rem;
+            color: #6688bb;
+            white-space: nowrap;
+        }
+
+        .scan-section {
+            flex: 1.2;
+            min-width: 220px;
+            border-left: 1px solid #1e3a5f;
+            padding-left: 1.8rem;
+        }
+
+        .scan-section h4 {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #b8d0ff;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .scan-section h4 i {
+            color: #5f9fff;
+        }
+
+        .scan-box {
+            background: #0a1828;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.4rem;
+            border: 1px solid #1e4a7a;
+            box-shadow: inset 0 0 20px #000a1a;
+            margin-bottom: 1rem;
+        }
+
+        .scan-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .scan-field label {
+            font-size: 0.8rem;
+            color: #8faad0;
+            letter-spacing: 0.3px;
+        }
+
+        .scan-field input {
+            background: #0e1e30;
+            border: 1px solid #2f5f9f;
+            border-radius: 1rem;
+            padding: 0.7rem 1rem;
+            color: #e0efff;
+            font-size: 0.9rem;
+            font-family: inherit;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .scan-field input:focus {
+            border-color: #5f9fff;
+            box-shadow: 0 0 15px #2f8cff40;
+        }
+
+        .scan-field input::placeholder {
+            color: #5f7fa0;
+        }
+
+        .scan-btn {
+            background: linear-gradient(145deg, #0a2647, #0f1b2f);
+            border: 1px solid #2f8cff;
+            padding: 0.7rem 1.4rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #e0efff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            transition: 0.25s;
+            width: 100%;
+            box-shadow: 0 0 15px #0055ff22;
+        }
+
+        .scan-btn:hover {
+            background: #1a3f6f;
+            border-color: #6ab0ff;
+            box-shadow: 0 0 25px #0088ff60;
+        }
+
+        .scan-btn i {
+            color: #7ac8ff;
+        }
+
+        /* ----- FOOTER ----- */
+        .footer-note {
+            margin-top: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: #6688bb;
+            letter-spacing: 0.4px;
+        }
+
+        .footer-note i {
+            color: #3f9eff;
+            margin: 0 0.3rem;
+        }
+
+        .footer-note .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #6be0ff;
+        }
+
+        .footer-note .status .dot {
+            width: 6px;
+            height: 6px;
+            background: #2fd0ff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #2fd0ff;
+        }
+
+        /* ----- RESPONSIVE ----- */
+        @media (max-width: 900px) {
+            .phishguard {
+                padding: 1.8rem 1.5rem;
+                border-radius: 2.5rem;
+            }
+            .brand h1 {
+                font-size: 1.6rem;
+            }
+            .nav-links {
+                display: none;
+            }
+            .hero-text h2 {
+                font-size: 2rem;
+            }
+            .lower-panel {
+                flex-direction: column;
+            }
+            .scan-section {
+                border-left: none;
+                padding-left: 0;
+                border-top: 1px solid #1e3a5f;
+                padding-top: 1.2rem;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .phishguard {
+                padding: 1.5rem 1rem;
+                border-radius: 2rem;
+            }
+            .brand-icon {
+                width: 2.8rem;
+                height: 2.8rem;
+                font-size: 1.5rem;
+            }
+            .brand h1 {
+                font-size: 1.3rem;
+            }
+            .hero-text h2 {
+                font-size: 1.6rem;
+            }
+            .cta-button {
+                padding: 0.8rem 1.4rem;
+                font-size: 0.9rem;
+            }
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="phishguard">
+        <!-- Canvas for scanning grid / particle effect -->
+        <canvas id="guardCanvas"></canvas>
+
+        <div class="content">
+            <!-- Header -->
+            <header class="header">
+                <div class="brand">
+                    <div class="brand-icon">
+                        <i class="fas fa-shield-halved"></i>
+                    </div>
+                    <h1>PHISH<span>GUARD</span></h1>
+                </div>
+
+                <nav class="nav-links">
+                    <a href="#" class="active"><i class="fas fa-gauge-high"></i> Dashboard</a>
+                    <a href="#"><i class="fas fa-fish"></i> Threats</a>
+                    <a href="#"><i class="fas fa-radar"></i> Scanner</a>
+                    <a href="#"><i class="fas fa-cog"></i> Settings</a>
+                </nav>
+
+                <div class="user-area">
+                    <div class="alert-badge">
+                        <i c
